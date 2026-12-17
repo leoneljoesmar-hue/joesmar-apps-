@@ -53,6 +53,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .topbar h3{font-size:.95rem;font-weight:600}
 .mes-pills{display:flex;gap:4px;flex-wrap:wrap}
 .mp{padding:3px 10px;border-radius:20px;border:1px solid var(--border);font-size:.7rem;font-weight:600;cursor:pointer;color:var(--muted);background:transparent;transition:all .15s;font-family:inherit}
+.ano-sel{padding:3px 8px;border-radius:20px;border:1px solid var(--accent);font-size:.7rem;font-weight:700;color:var(--text);background:var(--bg3);font-family:inherit;cursor:pointer}
 .mp:hover{border-color:var(--blue);color:var(--blue)}
 .mp.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .content{flex:1;overflow-y:auto;padding:18px 22px}
@@ -280,6 +281,7 @@ tr:hover td{background:var(--bg3)}
     <div class="sb-sec">Visão Geral</div>
     <div class="ni active" onclick="go('dash')"><span class="ico">📊</span>Dashboard</div>
     <div class="ni" onclick="go('agente')"><span class="ico">🤖</span>Agente Gestor</div>
+    <div class="ni" onclick="go('objetivos')"><span class="ico">🏁</span>Objetivos</div>
     <div class="sb-sec">Finanças</div>
     <div class="ni" onclick="go('lanc')"><span class="ico">➕</span>Novo Lançamento</div>
     <div class="ni" onclick="go('extrato')"><span class="ico">📋</span>Extrato</div>
@@ -483,6 +485,25 @@ tr:hover td{background:var(--bg3)}
           </tr></thead>
           <tbody id="ext-body"></tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- OBJETIVOS -->
+    <div id="panel-objetivos" class="panel">
+      <div id="obj-resumo" style="margin-bottom:14px;font-size:.85rem;color:var(--muted)"></div>
+      <div id="obj-lista"></div>
+      <div style="max-width:560px;margin-top:18px">
+        <div class="sec-title" id="obj-form-t">Novo objetivo</div>
+        <div class="form-grid">
+          <div class="fg"><label class="fl">Objetivo</label><input class="fi" id="obj-titulo" maxlength="120" placeholder="O que você quer realizar"></div>
+          <div class="fg"><label class="fl">Área</label><select class="fs" id="obj-area"><option>Disciplina</option><option>Emocional</option><option>Pessoas</option><option>Trading</option><option>Dinheiro</option><option>Estudo</option><option>Família</option><option>Corpo</option><option>Pessoal</option></select></div>
+          <div class="fg"><label class="fl">Prazo</label><input type="date" class="fi" id="obj-prazo"></div>
+          <div class="fg"><label class="fl">Meta em número (opcional)</label><input type="number" class="fi" id="obj-meta" min="0" step="any" placeholder="Ex: 26"></div>
+          <div class="fg"><label class="fl">Unidade</label><input class="fi" id="obj-un" maxlength="20" placeholder="semanas, livros, R$"></div>
+          <div class="fg"><label class="fl">Próximo passo</label><input class="fi" id="obj-passo" maxlength="160" placeholder="A primeira ação concreta"></div>
+        </div>
+        <button class="btn btn-p" onclick="objSalvar()">Salvar objetivo</button>
+        <button class="btn btn-g" id="obj-cancelar" style="display:none" onclick="objLimpar()">Cancelar</button>
       </div>
     </div>
 
@@ -1047,6 +1068,8 @@ const DIAS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const CORES=['#58a6ff','#3fb950','#f85149','#e3b341','#bc8cff','#f0883e','#39d353','#79c0ff','#ff7b72','#d2a8ff','#ffa657','#56d364'];
 
 let mesSel=new Date().getMonth()+1;
+let anoSel=new Date().getFullYear();
+function noPeriodo(s){if(!s)return false;const p=s.split("-");return parseInt(p[0])===anoSel&&(mesSel===13||parseInt(p[1])===mesSel);}
 let delIdx=null,delTradeIdx=null,delCatIdx=null,editCatIdx=null,delParcIdx=null;
 let corSel=CORES[0];
 let cEquity=null,cEquityT=null,cSetup=null,cEmoc=null;
@@ -1114,7 +1137,8 @@ const DB_DEFAULT={
     {nome:'BÔNUS',           tipo:'GANHO',cor:'#ffa657',subs:['Comissão','Premiação','Cashback','Outro']},
     {nome:'OUTROS GANHOS',   tipo:'GANHO',cor:'#8b949e',subs:['Reembolso','Presente','Herança','Diverso','Outro']},
   ],
-  metas:{}
+  metas:{},
+  objetivos:[]
 };
 let DB=JSON.parse(JSON.stringify(DB_DEFAULT));
 
@@ -1127,8 +1151,8 @@ function save(){saveToCloud();}
 function closeOv(id){document.getElementById(id).classList.remove('open');}
 function toast(msg,cls='tok'){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast show ${cls}`;clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2800);}
 function setHoje(id){const el=document.getElementById(id);if(el)el.value=new Date().toISOString().split('T')[0];}
-function getFiltrados(){return DB.lancamentos.filter(l=>{if(!l.data)return false;if(mesSel===13){const y=new Date().getFullYear();return parseInt(l.data.split('-')[0])===y;}return parseInt(l.data.split('-')[1])===mesSel;});}
-function getTradesFiltrados(){return DB.trades.filter(t=>{if(!t.data)return false;if(mesSel===13){const y=new Date().getFullYear();return parseInt(t.data.split('-')[0])===y;}return parseInt(t.data.split('-')[1])===mesSel;});}
+function getFiltrados(){return DB.lancamentos.filter(l=>noPeriodo(l.data));}
+function getTradesFiltrados(){return DB.trades.filter(t=>noPeriodo(t.data));}
 function hexToRgb(h){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return`${r},${g},${b}`;}
 const CHART_COLORS=['#58a6ff','#3fb950','#f85149','#e3b341','#bc8cff','#ff7b72','#79c0ff','#56d364','#ffa657','#d2a8ff'];
 function mkDonut(canvasId,wrapId,labels,data,h=200){
@@ -1273,7 +1297,7 @@ function go(panel){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
   document.getElementById('panel-'+panel).classList.add('active');
-  const titles={dash:'Dashboard',agente:'Agente Gestor',lanc:'Novo Lançamento',
+  const titles={dash:'Dashboard',objetivos:'Objetivos',agente:'Agente Gestor',lanc:'Novo Lançamento',
     extrato:'Extrato',metas:'Metas Mensais',parc:'Parcelas',
     trading:'Operações de Trading',
     trader:'Agente Gestor de Trading',
@@ -1282,12 +1306,12 @@ function go(panel){
     semanas12:'12 Semanas',
     cats:'Categorias',rel:'Exportar'};
   document.getElementById('topbar-title').textContent=titles[panel]||panel;
-  const idx={dash:0,agente:1,lanc:2,extrato:3,metas:4,parc:5,trading:6,trader:7,estudo:8,'analise-estudo':9,semanas12:10,cats:11,rel:12};
-  const nis=document.querySelectorAll('.ni');
-  if(idx[panel]!==undefined)nis[idx[panel]].classList.add('active');
+  const niAtivo=[...document.querySelectorAll('.ni')].find(n=>n.getAttribute('onclick')==="go('"+panel+"')");
+  if(niAtivo)niAtivo.classList.add('active');
   if(panel==='dash')renderDash();
   if(panel==='agente')renderAgente();
   if(panel==='extrato')renderExtrato();
+  if(panel==='objetivos')renderObjetivos();
   if(panel==='trading'){renderTradeCards();renderTradeCharts();renderTrades();}
   if(panel==='trader')renderTrader();
   if(panel==='metas')renderMetas();
@@ -1301,6 +1325,14 @@ function go(panel){
 function initMeses(){
   const pills=document.getElementById('mes-pills');
   pills.innerHTML='';
+  const selAno=document.createElement('select');
+  selAno.id='ano-sel';selAno.className='ano-sel';selAno.setAttribute('aria-label','Ano');
+  const hojeAno=new Date().getFullYear();
+  const anos=new Set([hojeAno,hojeAno+1,anoSel]);
+  [...DB.lancamentos,...DB.trades,...(DB.opsEstudo||[])].forEach(x=>{const a=parseInt((x.data||'').split('-')[0]);if(a>2000&&a<2100)anos.add(a);});
+  selAno.innerHTML=[...anos].sort().map(a=>`<option value="${a}"${a===anoSel?' selected':''}>${a}</option>`).join('');
+  selAno.onchange=()=>{anoSel=parseInt(selAno.value);setMes(mesSel);};
+  pills.appendChild(selAno);
   for(let m=1;m<=12;m++){
     const btn=document.createElement('button');
     btn.className='mp'+(m===mesSel?' on':'');
@@ -1358,7 +1390,7 @@ function renderDash(){
     <div class="card ${sl>=0?'cg':'cr2'}">
       <div class="cl">${mesSel===13?'Saldo do Ano':'Saldo do Mês'}</div>
       <div class="cv ${sl>=0?'vg':'vr'}">${sl>=0?'+':''}${R(sl)}</div>
-      <div class="cs">${mesSel===13?'Ano '+new Date().getFullYear():MESES[mesSel-1]}</div>
+      <div class="cs">${mesSel===13?'Ano '+anoSel:MESES[mesSel-1]+'/'+anoSel}</div>
     </div>
     <div class="card cg"><div class="cl">Total Ganhos</div><div class="cv vg">+${R(g)}</div><div class="cs">${d.filter(l=>l.tipo==='GANHO').length} lançamentos</div></div>
     <div class="card cr2"><div class="cl">Total Gastos</div><div class="cv vr">${R(gs)}</div><div class="cs">${d.filter(l=>l.tipo==='GASTO').length} lançamentos</div></div>
@@ -1393,7 +1425,7 @@ function renderDash(){
   }
 
   // Gráfico barras anual (Ganhos vs Gastos)
-  const anoAtualN=new Date().getFullYear();
+  const anoAtualN=anoSel;
   const gAnual=MESES.map((_,i)=>{const m=i+1;const l=DB.lancamentos.filter(x=>{const d=new Date(x.data+'T12:00:00');return d.getFullYear()===anoAtualN&&d.getMonth()+1===m;});return soma(l,'GANHO');});
   const gsAnual=MESES.map((_,i)=>{const m=i+1;const l=DB.lancamentos.filter(x=>{const d=new Date(x.data+'T12:00:00');return d.getFullYear()===anoAtualN&&d.getMonth()+1===m;});return soma(l,'GASTO');});
   if(cDashAnual)cDashAnual.destroy();
@@ -1413,7 +1445,7 @@ function renderDash(){
   cDashGanho=mkDonut('c-dash-ganho','c-dash-ganho-wrap',Object.keys(catGanho),Object.values(catGanho));
 
   // ── Gráfico de linha: Saldo mensal (Ganhos - Gastos por mês)
-  const anoAtual=new Date().getFullYear();
+  const anoAtual=anoSel;
   let totalG=0,totalGs=0,totalTrade=0;
   const dadosMensais=MESES.map((_,i)=>{
     const m=i+1;
@@ -1639,7 +1671,7 @@ function renderAgente(){
   cAgCat=mkDonut('c-ag-cat','c-ag-cat-wrap',Object.keys(catGs),Object.values(catGs));
 
   // Barras trading por mês
-  const anoN=new Date().getFullYear();
+  const anoN=anoSel;
   const trMeses=MESES.map((_,i)=>{const m=i+1;return DB.trades.filter(t=>{const d=new Date(t.data+'T12:00:00');return d.getFullYear()===anoN&&d.getMonth()+1===m;}).reduce((a,x)=>a+x.resultado,0);});
   if(cAgTrade)cAgTrade.destroy();
   cAgTrade=mkBar('c-ag-trade','c-ag-trade-wrap',MESES.map(m=>m.slice(0,3)),[
@@ -1651,9 +1683,9 @@ function renderAgente(){
 //  AGENTE GESTOR DE TRADING
 // ════════════════════════════════
 function renderTrader(){
-  const anoN=new Date().getFullYear();
+  const anoN=anoSel;
   const ehAno=mesSel===13;
-  const inMes=(s)=>{ if(!s)return false; if(ehAno)return parseInt(s.split('-')[0])===anoN; return parseInt(s.split('-')[1])===mesSel; };
+  const inMes=noPeriodo;
   const real=DB.trades.filter(t=>inMes(t.data));
   const ops=(DB.opsEstudo||[]);
   const rep=ops.filter(o=>o.tipo==='REPLAY'&&inMes(o.data));
@@ -1827,6 +1859,97 @@ function renderExtrato(){
 }
 function openDelLanc(i){delIdx=i;document.getElementById('ov-del').classList.add('open');}
 function confirmDel(){if(delIdx!==null){DB.lancamentos.splice(delIdx,1);save();toast('Excluído');renderExtrato();}closeOv('ov-del');delIdx=null;}
+
+// ════════════════════════════════
+//  OBJETIVOS
+// ════════════════════════════════
+let objEditId=null;
+const OBJ_PLANO_2027=[
+  {titulo:'Disciplina: fazer o combinado e parar na hora combinada',area:'Disciplina',prazo:'2027-12-31',meta:52,un:'semanas',passo:'Escolher a missão do dia de manhã e conferir à noite'},
+  {titulo:'Emocional: parar e respirar antes de reagir',area:'Emocional',prazo:'2027-12-31',meta:52,un:'semanas',passo:'Se eu me irritar, calo, respiro e só depois respondo'},
+  {titulo:'Pessoas: tratar os outros tendo Jesus como modelo',area:'Pessoas',prazo:'2027-12-31',meta:52,un:'semanas',passo:'Um ato por dia: ouvir, servir, perdoar ou pedir perdão'},
+  {titulo:'Ler 6 livros e aplicar 1 lição de cada',area:'Estudo',prazo:'2027-12-31',meta:6,un:'livros',passo:'Janeiro: começar o Manual de Epicteto'},
+  {titulo:'Treinar leitura de mercado e absorção no replay',area:'Trading',prazo:'2027-07-02',meta:78,un:'replays',passo:'Em cada replay: região, absorção, gatilho, stop e alvo'},
+  {titulo:'Cumprir a rotina de até 1 operação por semana',area:'Trading',prazo:'2027-07-02',meta:26,un:'semanas',passo:'Dezembro no simulador, registrando no mesmo dia'},
+  {titulo:'Ajustar a vida financeira e pagar a dívida',area:'Dinheiro',prazo:'2029-12-31',meta:0,un:'R$',passo:'Listar cada dívida: credor, valor e vencimento'}
+];
+function objEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function objNum(o,v){return o.un==='R$'?R(v):Number(v).toLocaleString('pt-BR')+(o.un?' '+objEsc(o.un):'');}
+function objPrazo(o){
+  if(!o.prazo)return'Sem prazo';
+  const txt=o.prazo.split('-').reverse().join('/');
+  if(o.feito)return'Prazo '+txt;
+  const h=new Date();h.setHours(12,0,0,0);
+  const dias=Math.round((new Date(o.prazo+'T12:00:00')-h)/86400000);
+  return'Prazo '+txt+(dias>1?` · faltam ${dias} dias`:dias===1?' · falta 1 dia':dias===0?' · é hoje':' · prazo passou, rever a data');
+}
+function renderObjetivos(){
+  const l=DB.objetivos,feitos=l.filter(o=>o.feito).length;
+  document.getElementById('obj-resumo').textContent=l.length?`${l.length-feitos} em andamento · ${feitos} concluído(s)`:'';
+  const box=document.getElementById('obj-lista');
+  if(!l.length){
+    box.innerHTML='<div class="meta-card"><div style="font-size:.85rem;margin-bottom:10px">Nenhum objetivo ainda. Escreva o seu abaixo ou comece pelo plano de 2027 e ajuste.</div><button class="btn btn-p" onclick="objUsarPlano()">Usar meu plano 2027</button></div>';
+    return;
+  }
+  box.innerHTML=[...l].sort((a,b)=>(a.feito?1:0)-(b.feito?1:0)).map(o=>{
+    const pct=o.meta>0?Math.min(100,o.atual/o.meta*100):0;
+    return`<div class="meta-card" style="${o.feito?'opacity:.6':''}">
+      <div class="meta-head"><div class="meta-cat">${o.feito?'✅ ':''}${objEsc(o.titulo)}</div><div class="meta-val">${objEsc(o.area)}</div></div>
+      <div class="meta-val" style="margin-bottom:6px">${objPrazo(o)}</div>
+      ${o.meta>0?`<div class="pbar-bg"><div class="pbar" style="width:${pct}%;background:var(--green)"></div></div>
+      <div class="meta-nums"><span>${objNum(o,o.atual)} de ${objNum(o,o.meta)}</span><span>${pct.toFixed(0)}%</span></div>`:''}
+      ${o.passo?`<div style="font-size:.82rem;margin-top:8px"><b>Próximo passo:</b> ${objEsc(o.passo)}</div>`:''}
+      <div class="meta-input-row" style="flex-wrap:wrap">
+        ${o.meta>0&&!o.feito?`<input type="number" step="any" min="0" id="obj-at-${o.id}" value="${o.atual}" aria-label="Quanto já fez" style="max-width:110px"><button class="btn btn-s btn-sm" onclick="objAtualizar(${o.id})">Atualizar</button>`:''}
+        <button class="btn btn-s btn-sm" onclick="objFeito(${o.id})">${o.feito?'Reabrir':'Concluir'}</button>
+        <button class="btn btn-g btn-sm" onclick="objEditar(${o.id})">Editar</button>
+        <button class="btn btn-g btn-sm" onclick="objExcluir(${o.id})">Excluir</button>
+      </div></div>`;
+  }).join('');
+}
+function objUsarPlano(){
+  if(DB.objetivos.length)return;
+  const b=Date.now();
+  DB.objetivos=OBJ_PLANO_2027.map((o,i)=>({id:b+i,atual:0,feito:false,...o}));
+  save();renderObjetivos();toast('Plano 2027 adicionado');
+}
+function objSalvar(){
+  const g=id=>document.getElementById(id).value.trim();
+  const titulo=g('obj-titulo');
+  if(!titulo){toast('Escreva o objetivo','terr');return;}
+  const un=g('obj-un');
+  const dados={titulo,area:g('obj-area'),prazo:g('obj-prazo'),meta:Math.max(0,parseFloat(g('obj-meta'))||0),un:/^r\$$/i.test(un)?'R$':un,passo:g('obj-passo')};
+  const o=DB.objetivos.find(x=>x.id===objEditId);
+  if(o)Object.assign(o,dados);else DB.objetivos.push({id:Date.now(),atual:0,feito:false,...dados});
+  save();objLimpar();renderObjetivos();toast('Objetivo salvo');
+}
+function objEditar(id){
+  const o=DB.objetivos.find(x=>x.id===id);if(!o)return;
+  objEditId=id;
+  ['titulo','area','prazo','un','passo'].forEach(k=>document.getElementById('obj-'+k).value=o[k]||'');
+  document.getElementById('obj-meta').value=o.meta||'';
+  document.getElementById('obj-form-t').textContent='Editar objetivo';
+  document.getElementById('obj-cancelar').style.display='';
+  document.getElementById('obj-titulo').focus();
+}
+function objLimpar(){
+  objEditId=null;
+  ['titulo','prazo','meta','un','passo'].forEach(k=>document.getElementById('obj-'+k).value='');
+  document.getElementById('obj-form-t').textContent='Novo objetivo';
+  document.getElementById('obj-cancelar').style.display='none';
+}
+function objAtualizar(id){
+  const o=DB.objetivos.find(x=>x.id===id);if(!o)return;
+  o.atual=Math.max(0,parseFloat(document.getElementById('obj-at-'+id).value)||0);
+  save();renderObjetivos();toast('Progresso atualizado');
+}
+function objFeito(id){const o=DB.objetivos.find(x=>x.id===id);if(!o)return;o.feito=!o.feito;save();renderObjetivos();}
+function objExcluir(id){
+  if(!confirm('Excluir este objetivo?'))return;
+  DB.objetivos=DB.objetivos.filter(x=>x.id!==id);
+  if(objEditId===id)objLimpar();
+  save();renderObjetivos();toast('Excluído');
+}
 
 // ════════════════════════════════
 //  METAS
@@ -2267,6 +2390,7 @@ function garantirCamposDB(){
   if(!DB.parcelas)DB.parcelas=[];
   if(!DB.cats)DB.cats=[];
   if(!DB.metas)DB.metas={};
+  if(!Array.isArray(DB.objetivos))DB.objetivos=[];
   if(!DB.opsEstudo)DB.opsEstudo=[];
   if(!DB.estudos)DB.estudos=[];
   if(!DB.semanas12)DB.semanas12={startDate:null,visao:'',metas:[],semanas:[],ideias:[]};
@@ -2354,7 +2478,7 @@ function showEstBox(tipo,el){
 function getEstOps(tipo){
   return (DB.opsEstudo||[]).filter(o=>{
     if(!o.data||o.tipo!==tipo)return false;
-    return mesSel===13 ? parseInt(o.data.split('-')[0])===new Date().getFullYear() : parseInt(o.data.split('-')[1])===mesSel;
+    return noPeriodo(o.data);
   });
 }
 function addEstOp(tipo){
